@@ -3,8 +3,9 @@ import os
 from datetime import datetime
 import re
 from typing import List, Dict, Any, Tuple, Optional, TypedDict
-from sentence_transformers import SentenceTransformer, util
+from sentence_transformers import util
 from ... import config
+from ...embeddings import get_embedding_model
 from ...tools.search import search_papers
 from ...llm import (
     is_available as llm_available,
@@ -94,19 +95,11 @@ class MultiAgent:
         with open(config.LOG_FILE, "a", encoding="utf-8") as f:
             f.write(text + "\n")
 
-    def get_reviewer_model(self) -> SentenceTransformer:
-        """Lazy load or pre-warm SentenceTransformer embedding model."""
+    def get_reviewer_model(self):
+        """Return the shared lazy-loaded SentenceTransformer embedding model."""
         if self._reviewer_model is None:
-            self.log_step("[Reviewer] Loading embedding model for deep evaluation...")
-            for attempt in range(3):
-                try:
-                    self._reviewer_model = SentenceTransformer(MODEL_NAME)
-                    break
-                except Exception as e:
-                    if attempt < 2:
-                        time.sleep(2 ** attempt)
-                    else:
-                        raise e
+            self.log_step("[Reviewer] Loading shared embedding model for deep evaluation...")
+            self._reviewer_model = get_embedding_model(max_retries=3)
         return self._reviewer_model
 
     def _build_graph(self):

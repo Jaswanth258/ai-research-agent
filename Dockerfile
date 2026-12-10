@@ -28,6 +28,9 @@ COPY main.py .
 # Copy built frontend from stage 1
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
+# Pre-cache embedding model during build to avoid runtime download RAM spikes
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+
 # Create directories for persistent data
 RUN mkdir -p logs faiss_index
 
@@ -35,7 +38,11 @@ RUN mkdir -p logs faiss_index
 EXPOSE 7860
 
 # Set environment variables (HF Spaces injects secrets as env vars)
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONUNBUFFERED=1 \
+    TOKENIZERS_PARALLELISM=false \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    MALLOC_TRIM_THRESHOLD_=100000
 
 # Run the application
 CMD ["python", "main.py", "--web"]

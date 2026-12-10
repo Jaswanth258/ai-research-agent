@@ -8,7 +8,7 @@ import os
 import json
 import numpy as np
 from typing import List, Dict, Any, Optional
-from sentence_transformers import SentenceTransformer
+from .embeddings import get_embedding_model
 
 try:
     import faiss
@@ -27,15 +27,12 @@ class VectorStore:
     """FAISS-backed vector store for persistent paper embeddings."""
 
     def __init__(self):
-        self._model: Optional[SentenceTransformer] = None
         self._index = None
         self._metadata: List[Dict[str, Any]] = []
         self._load_index()
 
-    def _get_model(self) -> SentenceTransformer:
-        if self._model is None:
-            self._model = SentenceTransformer(MODEL_NAME)
-        return self._model
+    def _get_model(self):
+        return get_embedding_model()
 
     def _load_index(self):
         """Load existing FAISS index and metadata from disk."""

@@ -3,8 +3,9 @@ import os
 from datetime import datetime
 import re
 from typing import List, Dict, Any, Tuple, Optional, TypedDict
-from sentence_transformers import SentenceTransformer, util
+from sentence_transformers import util
 from ... import config
+from ...embeddings import get_embedding_model
 from ...tools.search import search_papers
 from ...llm import is_available as llm_available, synthesize_report_single
 
@@ -35,28 +36,17 @@ class SingleAgent:
     def __init__(self):
         self.steps: List[str] = []
         self._current_callback = None
-        self._model: Optional[SentenceTransformer] = None
         self.graph = self._build_graph()
 
     @property
-    def model(self) -> SentenceTransformer:
-        """Lazy-load SentenceTransformer model on first use."""
-        if self._model is None:
-            self._model = self._load_model_with_retry()
-        return self._model
+    def model(self):
+        """Return shared lazy-loaded SentenceTransformer singleton."""
+        return get_embedding_model()
 
-    def _load_model_with_retry(self, max_retries: int = 3) -> SentenceTransformer:
-        """Load SentenceTransformer model with retry logic."""
-        for attempt in range(max_retries):
-            try:
-                self.log_step(f"Loading Embedding model ({attempt + 1}/{max_retries})")
-                return SentenceTransformer(MODEL_NAME)
-            except Exception as e:
-                if attempt < max_retries - 1:
-                    time.sleep(2 ** attempt)
-                else:
-                    raise e
-        raise RuntimeError("Failed to load model")
+    def _load_model_with_retry(self, max_retries: int = 3):
+        """Load shared SentenceTransformer model with retry logic."""
+        self.log_step("Loading shared embedding model...")
+        return get_embedding_model(max_retries=max_retries)
 
     def log_step(self, text: str):
         print(f"[LANGGRAPH SINGLE-AGENT STEP] {text}")
