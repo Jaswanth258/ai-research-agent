@@ -144,12 +144,6 @@ export default function ResearchTool({ userEmail, onRequestLogin, onNavigate }) 
     const runTopic = (typeof runTopicOverride === 'string' ? runTopicOverride : topic).trim();
     if (!runTopic) return;
 
-    // Auth gate — require login to run searches
-    if (!userEmail) {
-      onRequestLogin?.();
-      return;
-    }
-
     const runMode = mode;
 
     // Smart Compare: if both already cached, combine instantly
@@ -210,7 +204,10 @@ export default function ResearchTool({ userEmail, onRequestLogin, onNavigate }) 
   // ── Save to MongoDB / SQLite History ──────────────────────────────────
   const handleSave = async () => {
     const token = localStorage.getItem('agentic_token');
-    if (!token) { setError('Login to save results'); return; }
+    if (!token || !userEmail) {
+      onRequestLogin?.();
+      return;
+    }
     if (!currentResult) return;
 
     setSaveStatus('saving');
@@ -414,16 +411,15 @@ export default function ResearchTool({ userEmail, onRequestLogin, onNavigate }) 
               >
                 <Download size={13} /> Export PDF
               </button>
-              {userEmail && (
-                <button 
-                  className={`report-tool-btn ${saveStatus === 'saved' ? 'report-action-saved' : ''}`} 
-                  onClick={handleSave} 
-                  disabled={saveStatus === 'saving'}
-                >
-                  {saveStatus === 'saving' ? <Loader2 size={13} className="spin" /> : saveStatus === 'saved' ? <CheckCircle size={13} color="#10b981" /> : <Save size={13} />}
-                  {saveStatus === 'saved' ? 'Saved' : 'Save'}
-                </button>
-              )}
+              <button 
+                className={`report-tool-btn ${saveStatus === 'saved' ? 'report-action-saved' : ''}`} 
+                onClick={handleSave} 
+                disabled={saveStatus === 'saving'}
+                title={userEmail ? 'Save to Research History' : 'Sign in to save this report'}
+              >
+                {saveStatus === 'saving' ? <Loader2 size={13} className="spin" /> : saveStatus === 'saved' ? <CheckCircle size={13} color="#10b981" /> : userEmail ? <Save size={13} /> : <LogIn size={13} />}
+                {saveStatus === 'saved' ? 'Saved' : userEmail ? 'Save' : 'Sign in to Save'}
+              </button>
             </div>
           </div>
           

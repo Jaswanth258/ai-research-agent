@@ -56,12 +56,6 @@ export default function PaperAnalysisPage({ userEmail, onRequestLogin }) {
   const handleAnalyze = async () => {
     if (!file) return;
 
-    // Auth gate
-    if (!userEmail) {
-      onRequestLogin?.();
-      return;
-    }
-
     setLoading(true);
     setError('');
     setResult(null);
@@ -97,7 +91,11 @@ export default function PaperAnalysisPage({ userEmail, onRequestLogin }) {
 
   const handleSaveDraft = async () => {
     const token = localStorage.getItem('agentic_token');
-    if (!token || !result) return;
+    if (!token || !userEmail) {
+      onRequestLogin?.();
+      return;
+    }
+    if (!result) return;
 
     setSaveStatus('saving');
     try {
@@ -242,17 +240,15 @@ export default function PaperAnalysisPage({ userEmail, onRequestLogin }) {
                 <button className="report-action-btn" onClick={handleDownloadPDF} title="Download PDF">
                   <Download size={14} /> PDF
                 </button>
-                {userEmail && (
-                  <button
-                    className={`report-action-btn report-action-save ${saveStatus === 'saved' ? 'report-action-saved' : ''}`}
-                    onClick={handleSaveDraft}
-                    disabled={saveStatus === 'saving'}
-                    title="Save Draft"
-                  >
-                    {saveStatus === 'saving' ? <Loader2 size={14} className="spin" /> : saveStatus === 'saved' ? <CheckCircle size={14} /> : <Save size={14} />}
-                    {saveStatus === 'saved' ? 'Saved' : 'Save'}
-                  </button>
-                )}
+                <button
+                  className={`report-action-btn report-action-save ${saveStatus === 'saved' ? 'report-action-saved' : ''}`}
+                  onClick={handleSaveDraft}
+                  disabled={saveStatus === 'saving'}
+                  title={userEmail ? 'Save Draft' : 'Sign in to save draft'}
+                >
+                  {saveStatus === 'saving' ? <Loader2 size={14} className="spin" /> : saveStatus === 'saved' ? <CheckCircle size={14} /> : <Save size={14} />}
+                  {saveStatus === 'saved' ? 'Saved' : userEmail ? 'Save' : 'Sign in to Save'}
+                </button>
               </div>
             </div>
             <div className="markdown-content" dangerouslySetInnerHTML={md(result.report)} />

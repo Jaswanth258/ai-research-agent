@@ -156,7 +156,7 @@ export default function App() {
         {/* Landing page */}
         {activeTab === 'landing' && (
           <LandingPage 
-            onGetStarted={() => setActiveTab(userEmail ? 'research' : 'auth')}
+            onGetStarted={() => setActiveTab('research')}
             onLogin={() => setActiveTab('auth')}
             isLoggedIn={!!userEmail}
             userEmail={userEmail}
